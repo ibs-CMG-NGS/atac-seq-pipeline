@@ -8,6 +8,7 @@ results/
 testing/
 testing*
 *.pyc
+*.code-workspace
 
 # Master sample metadata files (project-specific, ignore all but template)
 samples_*.csv
