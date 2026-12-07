@@ -94,10 +94,10 @@ conda env remove -n atac-seq-pipeline
 
 ### 패키지 설치 실패
 ```bash
-# 채널 재설정
-conda config --add channels conda-forge
+# 채널 재설정 (defaults는 라이선스 이슈로 사용하지 않음)
 conda config --add channels bioconda
-conda config --add channels defaults
+conda config --add channels conda-forge
+conda config --set channel_priority strict
 ```
 
 ---

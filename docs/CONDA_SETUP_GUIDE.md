@@ -156,8 +156,7 @@ conda activate atac-seq-pipeline
 ### 3.3 Conda 채널 설정
 
 ```bash
-# Bioconda 및 필수 채널 추가
-conda config --add channels defaults
+# Bioconda 및 필수 채널 추가 (defaults는 라이선스 이슈로 사용하지 않음)
 conda config --add channels bioconda
 conda config --add channels conda-forge
 
@@ -292,7 +291,7 @@ name: atac-seq-pipeline
 channels:
   - conda-forge
   - bioconda
-  - defaults
+  - nodefaults
 dependencies:
   # Python
   - python=3.10
@@ -696,10 +695,10 @@ source ~/.bashrc
 # 채널 설정 확인
 conda config --show channels
 
-# 채널 재설정
-conda config --add channels conda-forge
+# 채널 재설정 (defaults는 라이선스 이슈로 사용하지 않음)
 conda config --add channels bioconda
-conda config --add channels defaults
+conda config --add channels conda-forge
+conda config --set channel_priority strict
 
 # 패키지 검색
 conda search nextflow

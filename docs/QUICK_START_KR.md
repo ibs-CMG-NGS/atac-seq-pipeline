@@ -200,7 +200,7 @@ bash run_pipeline.sh \
 ```bash
 # screen 세션 생성
 screen -dmS {project}-atac bash -c "
-source /home/ngs/program/anaconda3/etc/profile.d/conda.sh
+source /home/ngs/program/miniforge3/etc/profile.d/conda.sh
 conda activate atac-seq-pipeline
 cd /home/ngs/ngs-pipeline/atac-seq-pipeline
 nextflow run main.nf \
