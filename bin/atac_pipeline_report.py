@@ -20,6 +20,15 @@ except ImportError:
     HAS_NUMPY = False
 
 
+def detect_peak_type_dir(results_dir, aligner='bwa'):
+    """broad_peak/narrow_peak 중 실제로 존재하는 디렉토리명을 찾아서 반환 (기본 broad_peak)."""
+    base = os.path.join(results_dir, aligner, 'merged_library', 'macs2')
+    for peak_type in ('broad_peak', 'narrow_peak'):
+        if os.path.isdir(os.path.join(base, peak_type)):
+            return peak_type
+    return 'broad_peak'
+
+
 def compute_pca(sample_data, samples):
     """
     QC 수치들로 PCA 계산.
@@ -327,7 +336,8 @@ def parse_macs2_peaks(results_dir, sample):
 def parse_frip_score(results_dir, sample):
     """FRiP score 파싱 (Fraction of Reads in Peaks)"""
     # FRiP score는 MACS2 peak QC 파일에 있음
-    frip_file = os.path.join(results_dir, 'bwa', 'merged_library', 'macs2', 'broad_peak', 'qc', f'{sample}.mLb.clN_peaks.FRiP_mqc.tsv')
+    peak_type_dir = detect_peak_type_dir(results_dir)
+    frip_file = os.path.join(results_dir, 'bwa', 'merged_library', 'macs2', peak_type_dir, 'qc', f'{sample}.mLb.clN_peaks.FRiP_mqc.tsv')
     
     if not os.path.exists(frip_file):
         return None
@@ -383,7 +393,8 @@ def parse_fragment_size(results_dir, sample):
 
 def parse_ataqv_metrics(results_dir, sample):
     """ATAQv JSON 파일에서 ATAC-seq 특화 메트릭 파싱"""
-    ataqv_file = os.path.join(results_dir, 'bwa', 'merged_library', 'ataqv', 'broad_peak', f'{sample}.ataqv.json')
+    peak_type_dir = detect_peak_type_dir(results_dir)
+    ataqv_file = os.path.join(results_dir, 'bwa', 'merged_library', 'ataqv', peak_type_dir, f'{sample}.ataqv.json')
     
     if not os.path.exists(ataqv_file):
         return None
@@ -419,15 +430,25 @@ def parse_ataqv_metrics(results_dir, sample):
         
         # Fragment length distribution
         if 'fragment_length_counts' in metrics:
-            frag_dist = metrics['fragment_length_counts']
-            if isinstance(frag_dist, dict):
+            frag_dist_raw = metrics['fragment_length_counts']
+            # ataqv emits this as a list of [fragment_length, read_count, fraction_of_all_reads]
+            # triplets (see 'fragment_length_counts_fields'), not a {length: count} dict.
+            if isinstance(frag_dist_raw, list):
+                frag_dist = {str(entry[0]): entry[1] for entry in frag_dist_raw
+                              if isinstance(entry, list) and len(entry) >= 2}
+            elif isinstance(frag_dist_raw, dict):
+                frag_dist = frag_dist_raw
+            else:
+                frag_dist = {}
+
+            if frag_dist:
                 # NFR: nucleosome-free region (38-100bp)
                 nfr = sum(frag_dist.get(str(i), 0) for i in range(38, 101))
                 # Mono-nucleosome: ~180-247bp
                 mono = sum(frag_dist.get(str(i), 0) for i in range(180, 248))
                 # Di-nucleosome: ~315-472bp
                 di = sum(frag_dist.get(str(i), 0) for i in range(315, 473))
-                
+
                 total_frags = nfr + mono + di
                 if total_frags > 0:
                     data['nfr_percent'] = round((nfr / total_frags) * 100, 2)
