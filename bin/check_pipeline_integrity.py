@@ -14,7 +14,7 @@ ATAC-seq Pipeline Integrity Checker
 
 예시:
   python3 check_pipeline_integrity.py \\
-      /home/ngs/data/ygkim/2026/2026-ben-mouse-atac/results \\
+      /home/ngs/data/ygkim/2026/2026-04-ben-mouse-atac/results \\
       /home/ngs/data/nextflow_work/atac-seq-pipeline
 """
 

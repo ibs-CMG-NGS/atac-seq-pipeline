@@ -187,7 +187,7 @@ cd /home/ngs/ngs-pipeline/atac-seq-pipeline
 
 bash run_pipeline.sh \
     --params params_pym.yaml \
-    --outdir /home/ngs/data/ygkim/2026/2026-pym-mouse-atac/results \
+    --outdir /home/ngs/data/ygkim/2026/2026-04-pym-mouse-atac/results \
     --workdir /home/ngs/data/nextflow_work/atac-seq-pipeline-pym \
     --max-resume 2
 ```

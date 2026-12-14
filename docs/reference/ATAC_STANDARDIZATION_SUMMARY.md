@@ -64,7 +64,7 @@ nf-core/atacseq 파이프라인 실행 후 3차 분석에 필요한 파일들을
 ### analysis_ready 출력 구조
 ```
 /home/ngs/data/ygkim/2026/analysis_ready/
-└── 2026-ben-mouse-atac/                  ← batch 이름 (config.yaml의 results_dir)
+└── 2026-04-ben-mouse-atac/                  ← batch 이름 (config.yaml의 results_dir)
     ├── CONTROL_REP1/
     │   ├── final_outputs/
     │   │   ├── bam/
@@ -95,11 +95,11 @@ analysis_ready_dir: "/home/ngs/data/ygkim/2026/analysis_ready"
 
 datasets_config:
   ben:
-    results_dir: "2026-ben-mouse-atac"   # → analysis_ready/2026-ben-mouse-atac/
+    results_dir: "2026-04-ben-mouse-atac"   # → analysis_ready/2026-04-ben-mouse-atac/
     genome: "GRCm38"
     peak_type: "broad"
   pym:
-    results_dir: "2026-pym-mouse-atac"   # → analysis_ready/2026-pym-mouse-atac/
+    results_dir: "2026-04-pym-mouse-atac"   # → analysis_ready/2026-04-pym-mouse-atac/
 ```
 
 ---
@@ -145,8 +145,8 @@ Rule 3: collect_analysis → analysis_ready/{batch_name}/  ← 표준 구조
 
 #### 출력 디렉토리 설계
 - `config.yaml`의 `analysis_ready_dir` + `results_dir`(= batch 이름) 조합
-- 예: `analysis_ready_dir=/home/ngs/data/ygkim/2026/analysis_ready`, `results_dir=2026-ben-mouse-atac`
-- → 최종 출력: `/home/ngs/data/ygkim/2026/analysis_ready/2026-ben-mouse-atac/`
+- 예: `analysis_ready_dir=/home/ngs/data/ygkim/2026/analysis_ready`, `results_dir=2026-04-ben-mouse-atac`
+- → 최종 출력: `/home/ngs/data/ygkim/2026/analysis_ready/2026-04-ben-mouse-atac/`
 
 ### Phase 1: 변환 스크립트 (✅ 완료)
 
@@ -156,8 +156,8 @@ _(계획 단계의 `bin/reorganize_outputs.py`를 대체)_
 ```bash
 python3 post_pipeline/collect_analysis.py \
     --dataset    ben \
-    --results    /home/ngs/data/ygkim/2026/2026-ben-mouse-atac/results \
-    --outdir     /home/ngs/data/ygkim/2026/analysis_ready/2026-ben-mouse-atac \
+    --results    /home/ngs/data/ygkim/2026/2026-04-ben-mouse-atac/results \
+    --outdir     /home/ngs/data/ygkim/2026/analysis_ready/2026-04-ben-mouse-atac \
     --matrix-dir /home/ngs/data/ygkim/2026/count_matrix
 ```
 
@@ -175,7 +175,7 @@ python3 post_pipeline/collect_analysis.py \
 # nf-core 출력을 표준 구조로 재구성 (Snakemake로 자동 실행됨)
 python3 post_pipeline/collect_analysis.py \
     --dataset ben --results ./results \
-    --outdir  /home/ngs/data/ygkim/2026/analysis_ready/2026-ben-mouse-atac \
+    --outdir  /home/ngs/data/ygkim/2026/analysis_ready/2026-04-ben-mouse-atac \
     --matrix-dir /home/ngs/data/ygkim/2026/count_matrix
 ```
 
@@ -351,8 +351,8 @@ open_browser(f"{project_dir}/project_summary/qc/multiqc_report.html")
 | | - ATAQv JSON 파싱 (FRiP, TSS, dup_rate) | ✅ | |
 | | - QC 자동 판정 (PASS/WARN) | ✅ | |
 | **Phase 3** | 기존 결과 표준 구조로 재생성 | ✅ 완료 | 2026-04-24 |
-| | - 2026-ben-mouse-atac (18 PASS) | ✅ | |
-| | - 2026-pym-mouse-atac (12 WARN, FRiP 낮음) | ✅ | |
+| | - 2026-04-ben-mouse-atac (18 PASS) | ✅ | |
+| | - 2026-04-pym-mouse-atac (12 WARN, FRiP 낮음) | ✅ | |
 | | - 출력 경로: `analysis_ready/{batch_name}/` | ✅ | |
 | **Phase 4** | 신규 워크플로우 테스트 | ✅ 완료 | 2026-04-24 |
 | | - dry-run 검증 | ✅ | |
@@ -374,7 +374,7 @@ open_browser(f"{project_dir}/project_summary/qc/multiqc_report.html")
 ### 비즈니스 기준
 - [x] 에이전트가 manifest.json만으로 QC 평가 가능
 - [x] Final/Intermediate 명확 분리 (`final_outputs/` 서브폴더)
-- [x] Batch 이름 기반 출력 폴더 (`analysis_ready/2026-ben-mouse-atac/`)
+- [x] Batch 이름 기반 출력 폴더 (`analysis_ready/2026-04-ben-mouse-atac/`)
 - [ ] RNA-seq, ATAC-seq 디렉토리 구조 통일 (RNA-seq 쪽 미적용)
 
 ---
