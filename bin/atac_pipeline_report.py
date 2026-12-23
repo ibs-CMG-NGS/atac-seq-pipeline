@@ -20,9 +20,17 @@ except ImportError:
     HAS_NUMPY = False
 
 
-def detect_peak_type_dir(results_dir, aligner='bwa'):
+def detect_aligner_dir(results_dir):
+    """merged_library가 있는 aligner 디렉토리명 반환 (BAM 입력 재실행은 'bam')."""
+    for aligner in ('bwa', 'bam', 'bowtie2', 'chromap', 'star'):
+        if os.path.isdir(os.path.join(results_dir, aligner, 'merged_library')):
+            return aligner
+    return 'bwa'
+
+
+def detect_peak_type_dir(results_dir):
     """broad_peak/narrow_peak 중 실제로 존재하는 디렉토리명을 찾아서 반환 (기본 broad_peak)."""
-    base = os.path.join(results_dir, aligner, 'merged_library', 'macs2')
+    base = os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'macs2')
     for peak_type in ('broad_peak', 'narrow_peak'):
         if os.path.isdir(os.path.join(base, peak_type)):
             return peak_type
@@ -148,7 +156,7 @@ def get_sample_names(results_dir):
             samples.add(sample)
     
     # BWA 결과에서도 확인
-    bwa_dir = os.path.join(results_dir, 'bwa', 'merged_library')
+    bwa_dir = os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library')
     if os.path.exists(bwa_dir):
         for bam in glob.glob(os.path.join(bwa_dir, '*.mLb.clN.sorted.bam')):
             basename = os.path.basename(bam)
@@ -210,7 +218,7 @@ def parse_trimgalore_log(results_dir, sample):
 
 def parse_bwa_flagstat(results_dir, sample):
     """BWA alignment flagstat 파싱"""
-    flagstat_file = os.path.join(results_dir, 'bwa', 'merged_library', 'samtools_stats', f'{sample}.mLb.clN.sorted.bam.flagstat')
+    flagstat_file = os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'samtools_stats', f'{sample}.mLb.clN.sorted.bam.flagstat')
     
     if not os.path.exists(flagstat_file):
         return None
@@ -252,7 +260,7 @@ def parse_bwa_flagstat(results_dir, sample):
 
 def parse_picard_metrics(results_dir, sample):
     """Picard MarkDuplicates metrics 파싱"""
-    metrics_file = os.path.join(results_dir, 'bwa', 'merged_library', 'picard_metrics', f'{sample}.mLb.mkD.sorted.MarkDuplicates.metrics.txt')
+    metrics_file = os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'picard_metrics', f'{sample}.mLb.mkD.sorted.MarkDuplicates.metrics.txt')
     
     if not os.path.exists(metrics_file):
         return None
@@ -287,8 +295,8 @@ def parse_macs2_peaks(results_dir, sample):
     """MACS2 peak calling 결과 파싱"""
     # narrowPeak or broadPeak 파일
     peak_patterns = [
-        os.path.join(results_dir, 'bwa', 'merged_library', 'macs2', 'broad_peak', f'{sample}*_peaks.broadPeak'),
-        os.path.join(results_dir, 'bwa', 'merged_library', 'macs2', 'narrow_peak', f'{sample}*_peaks.narrowPeak'),
+        os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'macs2', 'broad_peak', f'{sample}*_peaks.broadPeak'),
+        os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'macs2', 'narrow_peak', f'{sample}*_peaks.narrowPeak'),
     ]
     
     data = {}
@@ -337,7 +345,7 @@ def parse_frip_score(results_dir, sample):
     """FRiP score 파싱 (Fraction of Reads in Peaks)"""
     # FRiP score는 MACS2 peak QC 파일에 있음
     peak_type_dir = detect_peak_type_dir(results_dir)
-    frip_file = os.path.join(results_dir, 'bwa', 'merged_library', 'macs2', peak_type_dir, 'qc', f'{sample}.mLb.clN_peaks.FRiP_mqc.tsv')
+    frip_file = os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'macs2', peak_type_dir, 'qc', f'{sample}.mLb.clN_peaks.FRiP_mqc.tsv')
     
     if not os.path.exists(frip_file):
         return None
@@ -365,7 +373,7 @@ def parse_frip_score(results_dir, sample):
 def parse_fragment_size(results_dir, sample):
     """Fragment size distribution 파싱"""
     # Picard CollectInsertSizeMetrics 결과
-    insert_file = os.path.join(results_dir, 'bwa', 'merged_library', 'picard_metrics', f'{sample}.mLb.clN.CollectMultipleMetrics.insert_size_metrics')
+    insert_file = os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'picard_metrics', f'{sample}.mLb.clN.CollectMultipleMetrics.insert_size_metrics')
     
     if not os.path.exists(insert_file):
         return None
@@ -394,7 +402,7 @@ def parse_fragment_size(results_dir, sample):
 def parse_ataqv_metrics(results_dir, sample):
     """ATAQv JSON 파일에서 ATAC-seq 특화 메트릭 파싱"""
     peak_type_dir = detect_peak_type_dir(results_dir)
-    ataqv_file = os.path.join(results_dir, 'bwa', 'merged_library', 'ataqv', peak_type_dir, f'{sample}.ataqv.json')
+    ataqv_file = os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'ataqv', peak_type_dir, f'{sample}.ataqv.json')
     
     if not os.path.exists(ataqv_file):
         return None
@@ -1323,9 +1331,9 @@ def generate_html_report(results_dir, output_file):
 """
     
     for sample in samples:
-        bam_file = os.path.join(results_dir, 'bwa', 'merged_library', f'{sample}.mLb.clN.sorted.bam')
-        peak_file = glob.glob(os.path.join(results_dir, 'bwa', 'merged_library', 'macs2', 'broad_peak', f'{sample}.mLb.clN_peaks.*Peak'))
-        bigwig_file = os.path.join(results_dir, 'bwa', 'merged_library', 'bigwig', f'{sample}.mLb.clN.bigWig')
+        bam_file = os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', f'{sample}.mLb.clN.sorted.bam')
+        peak_file = glob.glob(os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'macs2', detect_peak_type_dir(results_dir), f'{sample}.mLb.clN_peaks.*Peak'))
+        bigwig_file = os.path.join(results_dir, detect_aligner_dir(results_dir), 'merged_library', 'bigwig', f'{sample}.mLb.clN.bigWig')
         
         peak_size = get_file_size(peak_file[0]) if peak_file else "N/A"
         
