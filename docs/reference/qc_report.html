@@ -1,0 +1,3532 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RNA-seq Pipeline QC Report</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 40px;
+        }
+        
+        .section-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .summary-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .summary-card h3 {
+            color: #667eea;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .summary-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .summary-card .sub-value {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        tr:hover {
+            background-color: #f8f9ff;
+        }
+        
+        .metric-good {
+            color: #10b981;
+            font-weight: bold;
+        }
+        
+        .metric-warning {
+            color: #f59e0b;
+            font-weight: bold;
+        }
+        
+        .metric-bad {
+            color: #ef4444;
+            font-weight: bold;
+        }
+        
+        .progress-bar {
+            height: 25px;
+            background: #e5e7eb;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 5px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.85em;
+            font-weight: bold;
+            transition: width 0.3s ease;
+        }
+        
+        .gene-list {
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+        
+        .gene-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .gene-item:last-child {
+            border-bottom: none;
+        }
+        
+        .footer {
+            background: #f9fafb;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .badge-info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧬 RNA-seq Pipeline QC Report</h1>
+            <p>Quality Control & Analysis Summary</p>
+            <p style="font-size: 0.9em; margin-top: 10px;">Generated: 2026-03-14 23:27:36</p>
+        </div>
+        
+        <div class="content">
+            <!-- 전체 요약 -->
+            <div class="section">
+                <h2 class="section-title">📊 Overall Summary</h2>
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <h3>Total Samples</h3>
+                        <div class="value">24</div>
+                        <div class="sub-value">HP1hr1, HP1hr2, HP1hr3, HP1hr4, HP4hr1, HP4hr2, HP4hr3, HP4hr4, HPctrl1, HPctrl2, HPctrl3, HPctrl4, Hypo1hr1, Hypo1hr2, Hypo1hr3, Hypo1hr4, Hypo4hr1, Hypo4hr2, Hypo4hr3, Hypo4hr4, Hypoctrl1, Hypoctrl2, Hypoctrl3, Hypoctrl4</div>
+                    </div>
+
+                    <div class="summary-card">
+                        <h3>Total Genes</h3>
+                        <div class="value">57,010</div>
+                        <div class="sub-value">Avg detected: 24,493</div>
+                    </div>
+                    <div class="summary-card">
+                        <h3>Total Counts</h3>
+                        <div class="value">1,042,217,730</div>
+                        <div class="sub-value">All samples combined</div>
+                    </div>
+
+                </div>
+            </div>
+            
+            <!-- Cutadapt 결과 -->
+            <div class="section">
+                <h2 class="section-title">✂️ Adapter Trimming (Cutadapt)</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sample</th>
+                            <th>Total Pairs</th>
+                            <th>Passed</th>
+                            <th>Too Short</th>
+                            <th>Pass Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr>
+                            <td><strong>HP1hr1</strong></td>
+                            <td>24,978,550</td>
+                            <td>24,960,572</td>
+                            <td>17,978</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92802624651952%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr2</strong></td>
+                            <td>21,870,367</td>
+                            <td>21,853,202</td>
+                            <td>17,165</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.9215148058558%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr3</strong></td>
+                            <td>21,804,525</td>
+                            <td>21,789,427</td>
+                            <td>15,098</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.93075749185088%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr4</strong></td>
+                            <td>29,785,391</td>
+                            <td>29,760,390</td>
+                            <td>25,001</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.91606287793905%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr1</strong></td>
+                            <td>26,018,536</td>
+                            <td>25,997,479</td>
+                            <td>21,057</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.91906923587092%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr2</strong></td>
+                            <td>23,309,334</td>
+                            <td>23,290,993</td>
+                            <td>18,341</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92131478316799%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr3</strong></td>
+                            <td>22,962,544</td>
+                            <td>22,945,368</td>
+                            <td>17,176</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92519992558316%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr4</strong></td>
+                            <td>29,786,049</td>
+                            <td>29,761,626</td>
+                            <td>24,423</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.91800523795553%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl1</strong></td>
+                            <td>26,018,218</td>
+                            <td>25,997,718</td>
+                            <td>20,500</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92120905436337%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl2</strong></td>
+                            <td>25,707,699</td>
+                            <td>25,689,492</td>
+                            <td>18,207</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92917685865234%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl3</strong></td>
+                            <td>20,300,456</td>
+                            <td>20,286,260</td>
+                            <td>14,196</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.93007053634658%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl4</strong></td>
+                            <td>24,942,147</td>
+                            <td>24,920,900</td>
+                            <td>21,247</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.91481487139018%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr1</strong></td>
+                            <td>22,343,125</td>
+                            <td>22,328,127</td>
+                            <td>14,998</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.9328742062715%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr2</strong></td>
+                            <td>23,593,068</td>
+                            <td>23,575,754</td>
+                            <td>17,314</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92661403764869%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr3</strong></td>
+                            <td>24,941,522</td>
+                            <td>24,927,993</td>
+                            <td>13,529</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.94575711939312%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr4</strong></td>
+                            <td>27,922,228</td>
+                            <td>27,900,590</td>
+                            <td>21,638</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92250618396211%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr1</strong></td>
+                            <td>23,785,557</td>
+                            <td>23,770,544</td>
+                            <td>15,013</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.9368818649065%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr2</strong></td>
+                            <td>25,249,945</td>
+                            <td>25,231,668</td>
+                            <td>18,277</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92761568391535%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr3</strong></td>
+                            <td>26,485,335</td>
+                            <td>26,465,565</td>
+                            <td>19,770</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92535491810845%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr4</strong></td>
+                            <td>27,435,146</td>
+                            <td>27,415,062</td>
+                            <td>20,084</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92679463050789%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl1</strong></td>
+                            <td>28,818,526</td>
+                            <td>28,797,263</td>
+                            <td>21,263</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92621760044216%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl2</strong></td>
+                            <td>30,361,813</td>
+                            <td>30,338,487</td>
+                            <td>23,326</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.92317323079489%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl3</strong></td>
+                            <td>24,218,238</td>
+                            <td>24,198,328</td>
+                            <td>19,910</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.91778922975321%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl4</strong></td>
+                            <td>27,238,840</td>
+                            <td>27,216,053</td>
+                            <td>22,787</td>
+                            <td>
+
+                                <span class="metric-good">99.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 99.9163437209514%">99.9%</div>
+                                </div>
+
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- STAR 정렬 결과 -->
+            <div class="section">
+                <h2 class="section-title">🎯 Alignment (STAR)</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sample</th>
+                            <th>Input Reads</th>
+                            <th>Uniquely Mapped</th>
+                            <th>Multi-mapped</th>
+                            <th>Unmapped (short)</th>
+                            <th>Mapping Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr>
+                            <td><strong>HP1hr1</strong></td>
+                            <td>24,960,572</td>
+                            <td>24,029,532 <span class="metric-good">(96.27%)</span></td>
+                            <td>559,924 (2.24%)</td>
+                            <td>329,252 (1.32%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr2</strong></td>
+                            <td>21,853,202</td>
+                            <td>21,000,493 <span class="metric-good">(96.10%)</span></td>
+                            <td>553,840 (2.53%)</td>
+                            <td>260,467 (1.19%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr3</strong></td>
+                            <td>21,789,427</td>
+                            <td>21,031,027 <span class="metric-good">(96.52%)</span></td>
+                            <td>496,069 (2.28%)</td>
+                            <td>226,507 (1.04%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr4</strong></td>
+                            <td>29,760,390</td>
+                            <td>28,470,498 <span class="metric-good">(95.67%)</span></td>
+                            <td>635,868 (2.14%)</td>
+                            <td>600,858 (2.02%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr1</strong></td>
+                            <td>25,997,479</td>
+                            <td>25,039,304 <span class="metric-good">(96.31%)</span></td>
+                            <td>568,709 (2.19%)</td>
+                            <td>345,719 (1.33%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr2</strong></td>
+                            <td>23,290,993</td>
+                            <td>22,335,339 <span class="metric-good">(95.90%)</span></td>
+                            <td>623,119 (2.68%)</td>
+                            <td>288,716 (1.24%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr3</strong></td>
+                            <td>22,945,368</td>
+                            <td>22,114,525 <span class="metric-good">(96.38%)</span></td>
+                            <td>514,823 (2.24%)</td>
+                            <td>272,833 (1.19%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr4</strong></td>
+                            <td>29,761,626</td>
+                            <td>28,111,695 <span class="metric-good">(94.46%)</span></td>
+                            <td>699,384 (2.35%)</td>
+                            <td>904,366 (3.04%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl1</strong></td>
+                            <td>25,997,718</td>
+                            <td>24,778,326 <span class="metric-good">(95.31%)</span></td>
+                            <td>557,379 (2.14%)</td>
+                            <td>616,896 (2.37%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl2</strong></td>
+                            <td>25,689,492</td>
+                            <td>24,623,941 <span class="metric-good">(95.85%)</span></td>
+                            <td>532,132 (2.07%)</td>
+                            <td>490,545 (1.91%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl3</strong></td>
+                            <td>20,286,260</td>
+                            <td>19,543,578 <span class="metric-good">(96.34%)</span></td>
+                            <td>435,236 (2.15%)</td>
+                            <td>274,214 (1.35%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl4</strong></td>
+                            <td>24,920,900</td>
+                            <td>23,847,063 <span class="metric-good">(95.69%)</span></td>
+                            <td>532,868 (2.14%)</td>
+                            <td>499,868 (2.01%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr1</strong></td>
+                            <td>22,328,127</td>
+                            <td>21,565,446 <span class="metric-good">(96.58%)</span></td>
+                            <td>454,972 (2.04%)</td>
+                            <td>270,366 (1.21%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr2</strong></td>
+                            <td>23,575,754</td>
+                            <td>22,827,840 <span class="metric-good">(96.83%)</span></td>
+                            <td>479,813 (2.04%)</td>
+                            <td>227,378 (0.96%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr3</strong></td>
+                            <td>24,927,993</td>
+                            <td>24,071,810 <span class="metric-good">(96.57%)</span></td>
+                            <td>522,151 (2.09%)</td>
+                            <td>290,967 (1.17%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr4</strong></td>
+                            <td>27,900,590</td>
+                            <td>26,909,616 <span class="metric-good">(96.45%)</span></td>
+                            <td>590,125 (2.12%)</td>
+                            <td>351,837 (1.26%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr1</strong></td>
+                            <td>23,770,544</td>
+                            <td>22,933,153 <span class="metric-good">(96.48%)</span></td>
+                            <td>549,351 (2.31%)</td>
+                            <td>248,918 (1.05%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr2</strong></td>
+                            <td>25,231,668</td>
+                            <td>24,233,409 <span class="metric-good">(96.04%)</span></td>
+                            <td>560,255 (2.22%)</td>
+                            <td>395,430 (1.57%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr3</strong></td>
+                            <td>26,465,565</td>
+                            <td>25,335,739 <span class="metric-good">(95.73%)</span></td>
+                            <td>600,058 (2.27%)</td>
+                            <td>482,959 (1.82%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr4</strong></td>
+                            <td>27,415,062</td>
+                            <td>26,229,177 <span class="metric-good">(95.67%)</span></td>
+                            <td>634,659 (2.32%)</td>
+                            <td>505,354 (1.84%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl1</strong></td>
+                            <td>28,797,263</td>
+                            <td>27,538,233 <span class="metric-good">(95.63%)</span></td>
+                            <td>610,906 (2.12%)</td>
+                            <td>599,350 (2.08%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl2</strong></td>
+                            <td>30,338,487</td>
+                            <td>28,823,637 <span class="metric-good">(95.01%)</span></td>
+                            <td>701,643 (2.31%)</td>
+                            <td>766,532 (2.53%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl3</strong></td>
+                            <td>24,198,328</td>
+                            <td>23,235,322 <span class="metric-good">(96.02%)</span></td>
+                            <td>525,228 (2.17%)</td>
+                            <td>396,127 (1.64%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl4</strong></td>
+                            <td>27,216,053</td>
+                            <td>26,059,914 <span class="metric-good">(95.75%)</span></td>
+                            <td>570,519 (2.10%)</td>
+                            <td>537,100 (1.97%)</td>
+                            <td><span class="badge badge-success">Excellent</span></td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- featureCounts 결과 -->
+            <div class="section">
+                <h2 class="section-title">🧮 Gene Quantification (featureCounts)</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sample</th>
+                            <th>Assigned</th>
+                            <th>MultiMapping</th>
+                            <th>NoFeatures</th>
+                            <th>Ambiguity</th>
+                            <th>Assignment Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr>
+                            <td><strong>HP1hr1</strong></td>
+                            <td class="metric-good">42,907,546</td>
+                            <td>2,740,881</td>
+                            <td>2,952,780</td>
+                            <td>2,191,089</td>
+                            <td>
+                                <span class="metric-good">84.5%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.4764843865298%">84.5%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr2</strong></td>
+                            <td class="metric-good">37,330,340</td>
+                            <td>2,648,243</td>
+                            <td>2,932,025</td>
+                            <td>1,728,923</td>
+                            <td>
+                                <span class="metric-good">83.6%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 83.62619221962704%">83.6%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr3</strong></td>
+                            <td class="metric-good">37,532,840</td>
+                            <td>2,405,282</td>
+                            <td>2,699,258</td>
+                            <td>1,823,376</td>
+                            <td>
+                                <span class="metric-good">84.4%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.41790778366432%">84.4%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr4</strong></td>
+                            <td class="metric-good">50,278,564</td>
+                            <td>3,170,341</td>
+                            <td>4,002,775</td>
+                            <td>2,650,932</td>
+                            <td>
+                                <span class="metric-good">83.7%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 83.65454067121077%">83.7%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr1</strong></td>
+                            <td class="metric-good">44,509,927</td>
+                            <td>2,808,442</td>
+                            <td>3,306,753</td>
+                            <td>2,253,486</td>
+                            <td>
+                                <span class="metric-good">84.2%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.17378725249348%">84.2%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr2</strong></td>
+                            <td class="metric-good">39,509,770</td>
+                            <td>2,989,309</td>
+                            <td>3,349,363</td>
+                            <td>1,801,152</td>
+                            <td>
+                                <span class="metric-good">82.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 82.9173276901373%">82.9%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr3</strong></td>
+                            <td class="metric-good">39,111,648</td>
+                            <td>2,565,970</td>
+                            <td>3,110,052</td>
+                            <td>2,000,625</td>
+                            <td>
+                                <span class="metric-good">83.6%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 83.5928045678946%">83.6%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr4</strong></td>
+                            <td class="metric-good">49,965,830</td>
+                            <td>3,410,896</td>
+                            <td>3,521,487</td>
+                            <td>2,726,171</td>
+                            <td>
+                                <span class="metric-good">83.8%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 83.80099993989036%">83.8%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl1</strong></td>
+                            <td class="metric-good">43,449,690</td>
+                            <td>2,770,614</td>
+                            <td>3,810,172</td>
+                            <td>2,288,635</td>
+                            <td>
+                                <span class="metric-good">83.0%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 83.0474546863%">83.0%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl2</strong></td>
+                            <td class="metric-good">43,776,867</td>
+                            <td>2,670,755</td>
+                            <td>3,119,635</td>
+                            <td>2,344,958</td>
+                            <td>
+                                <span class="metric-good">84.3%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.3286440387874%">84.3%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl3</strong></td>
+                            <td class="metric-good">34,890,993</td>
+                            <td>2,146,513</td>
+                            <td>2,409,239</td>
+                            <td>1,780,950</td>
+                            <td>
+                                <span class="metric-good">84.6%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.62998719671327%">84.6%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl4</strong></td>
+                            <td class="metric-good">42,689,806</td>
+                            <td>2,653,578</td>
+                            <td>2,734,149</td>
+                            <td>2,262,185</td>
+                            <td>
+                                <span class="metric-good">84.8%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.8034269878111%">84.8%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr1</strong></td>
+                            <td class="metric-good">39,020,546</td>
+                            <td>2,311,912</td>
+                            <td>1,977,659</td>
+                            <td>2,127,463</td>
+                            <td>
+                                <span class="metric-good">85.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 85.87725402629277%">85.9%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr2</strong></td>
+                            <td class="metric-good">41,159,137</td>
+                            <td>2,436,087</td>
+                            <td>2,321,001</td>
+                            <td>2,168,624</td>
+                            <td>
+                                <span class="metric-good">85.6%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 85.59689352461105%">85.6%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr3</strong></td>
+                            <td class="metric-good">43,022,249</td>
+                            <td>2,626,752</td>
+                            <td>2,871,302</td>
+                            <td>2,245,385</td>
+                            <td>
+                                <span class="metric-good">84.7%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.7467072641663%">84.7%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr4</strong></td>
+                            <td class="metric-good">47,840,813</td>
+                            <td>2,942,177</td>
+                            <td>3,552,256</td>
+                            <td>2,417,826</td>
+                            <td>
+                                <span class="metric-good">84.3%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.29642892282554%">84.3%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr1</strong></td>
+                            <td class="metric-good">41,002,149</td>
+                            <td>2,699,643</td>
+                            <td>2,765,538</td>
+                            <td>2,092,873</td>
+                            <td>
+                                <span class="metric-good">84.4%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.43570345041597%">84.4%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr2</strong></td>
+                            <td class="metric-good">43,492,128</td>
+                            <td>2,790,272</td>
+                            <td>2,642,135</td>
+                            <td>2,325,909</td>
+                            <td>
+                                <span class="metric-good">84.9%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.86195358619723%">84.9%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr3</strong></td>
+                            <td class="metric-good">44,968,834</td>
+                            <td>2,988,143</td>
+                            <td>3,294,586</td>
+                            <td>2,400,859</td>
+                            <td>
+                                <span class="metric-good">83.8%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 83.81510530875941%">83.8%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr4</strong></td>
+                            <td class="metric-good">46,900,463</td>
+                            <td>3,138,874</td>
+                            <td>3,043,219</td>
+                            <td>2,507,035</td>
+                            <td>
+                                <span class="metric-good">84.4%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.369145655344%">84.4%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl1</strong></td>
+                            <td class="metric-good">48,957,627</td>
+                            <td>3,052,007</td>
+                            <td>3,461,751</td>
+                            <td>2,649,590</td>
+                            <td>
+                                <span class="metric-good">84.2%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.23400846252149%">84.2%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl2</strong></td>
+                            <td class="metric-good">51,368,119</td>
+                            <td>3,442,278</td>
+                            <td>3,435,247</td>
+                            <td>2,833,847</td>
+                            <td>
+                                <span class="metric-good">84.1%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.100437248241%">84.1%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl3</strong></td>
+                            <td class="metric-good">41,947,990</td>
+                            <td>2,615,933</td>
+                            <td>2,202,765</td>
+                            <td>2,312,147</td>
+                            <td>
+                                <span class="metric-good">85.5%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 85.47063107753067%">85.5%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl4</strong></td>
+                            <td class="metric-good">46,583,854</td>
+                            <td>2,861,323</td>
+                            <td>3,019,445</td>
+                            <td>2,506,973</td>
+                            <td>
+                                <span class="metric-good">84.7%</span>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 84.74168159028312%">84.7%</div>
+                                </div>
+                            </td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 유전자 발현 통계 -->
+            <div class="section">
+                <h2 class="section-title">📈 Gene Expression Statistics</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sample</th>
+                            <th>Total Counts</th>
+                            <th>Genes Detected</th>
+                            <th>Detection Rate</th>
+                            <th>Avg Count/Gene</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr>
+                            <td><strong>HP1hr1</strong></td>
+                            <td>42,907,546</td>
+                            <td>24,293</td>
+                            <td>
+                                42.6%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 42.611822487282936%">42.6%</div>
+                                </div>
+                            </td>
+                            <td>752.6</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr2</strong></td>
+                            <td>37,330,340</td>
+                            <td>24,054</td>
+                            <td>
+                                42.2%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 42.19259778986143%">42.2%</div>
+                                </div>
+                            </td>
+                            <td>654.8</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr3</strong></td>
+                            <td>37,532,840</td>
+                            <td>24,009</td>
+                            <td>
+                                42.1%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 42.113664269426415%">42.1%</div>
+                                </div>
+                            </td>
+                            <td>658.4</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr4</strong></td>
+                            <td>50,278,564</td>
+                            <td>25,062</td>
+                            <td>
+                                44.0%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 43.960708647605685%">44.0%</div>
+                                </div>
+                            </td>
+                            <td>881.9</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr1</strong></td>
+                            <td>44,509,927</td>
+                            <td>24,734</td>
+                            <td>
+                                43.4%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 43.38537098754605%">43.4%</div>
+                                </div>
+                            </td>
+                            <td>780.7</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr2</strong></td>
+                            <td>39,509,770</td>
+                            <td>24,249</td>
+                            <td>
+                                42.5%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 42.53464304507981%">42.5%</div>
+                                </div>
+                            </td>
+                            <td>693.0</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr3</strong></td>
+                            <td>39,111,648</td>
+                            <td>24,412</td>
+                            <td>
+                                42.8%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 42.820557796877736%">42.8%</div>
+                                </div>
+                            </td>
+                            <td>686.0</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr4</strong></td>
+                            <td>49,965,830</td>
+                            <td>24,245</td>
+                            <td>
+                                42.5%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 42.52762673215225%">42.5%</div>
+                                </div>
+                            </td>
+                            <td>876.4</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl1</strong></td>
+                            <td>43,449,690</td>
+                            <td>24,783</td>
+                            <td>
+                                43.5%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 43.47132082090861%">43.5%</div>
+                                </div>
+                            </td>
+                            <td>762.1</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl2</strong></td>
+                            <td>43,776,867</td>
+                            <td>24,108</td>
+                            <td>
+                                42.3%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 42.28731801438344%">42.3%</div>
+                                </div>
+                            </td>
+                            <td>767.9</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl3</strong></td>
+                            <td>34,890,993</td>
+                            <td>23,516</td>
+                            <td>
+                                41.2%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 41.24890370110507%">41.2%</div>
+                                </div>
+                            </td>
+                            <td>612.0</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl4</strong></td>
+                            <td>42,689,806</td>
+                            <td>23,801</td>
+                            <td>
+                                41.7%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 41.748815997193475%">41.7%</div>
+                                </div>
+                            </td>
+                            <td>748.8</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr1</strong></td>
+                            <td>39,020,546</td>
+                            <td>23,718</td>
+                            <td>
+                                41.6%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 41.60322750394668%">41.6%</div>
+                                </div>
+                            </td>
+                            <td>684.5</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr2</strong></td>
+                            <td>41,159,137</td>
+                            <td>24,629</td>
+                            <td>
+                                43.2%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 43.20119277319768%">43.2%</div>
+                                </div>
+                            </td>
+                            <td>722.0</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr3</strong></td>
+                            <td>43,022,249</td>
+                            <td>24,953</td>
+                            <td>
+                                43.8%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 43.76951412032977%">43.8%</div>
+                                </div>
+                            </td>
+                            <td>754.6</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr4</strong></td>
+                            <td>47,840,813</td>
+                            <td>25,327</td>
+                            <td>
+                                44.4%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 44.4255393790563%">44.4%</div>
+                                </div>
+                            </td>
+                            <td>839.2</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr1</strong></td>
+                            <td>41,002,149</td>
+                            <td>24,662</td>
+                            <td>
+                                43.3%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 43.25907735485003%">43.3%</div>
+                                </div>
+                            </td>
+                            <td>719.2</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr2</strong></td>
+                            <td>43,492,128</td>
+                            <td>24,346</td>
+                            <td>
+                                42.7%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 42.70478863357306%">42.7%</div>
+                                </div>
+                            </td>
+                            <td>762.9</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr3</strong></td>
+                            <td>44,968,834</td>
+                            <td>25,135</td>
+                            <td>
+                                44.1%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 44.088756358533594%">44.1%</div>
+                                </div>
+                            </td>
+                            <td>788.8</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr4</strong></td>
+                            <td>46,900,463</td>
+                            <td>24,676</td>
+                            <td>
+                                43.3%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 43.28363445009648%">43.3%</div>
+                                </div>
+                            </td>
+                            <td>822.7</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl1</strong></td>
+                            <td>48,957,627</td>
+                            <td>25,166</td>
+                            <td>
+                                44.1%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 44.14313278372216%">44.1%</div>
+                                </div>
+                            </td>
+                            <td>858.8</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl2</strong></td>
+                            <td>51,368,119</td>
+                            <td>25,312</td>
+                            <td>
+                                44.4%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 44.39922820557797%">44.4%</div>
+                                </div>
+                            </td>
+                            <td>901.0</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl3</strong></td>
+                            <td>41,947,990</td>
+                            <td>23,869</td>
+                            <td>
+                                41.9%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 41.86809331696193%">41.9%</div>
+                                </div>
+                            </td>
+                            <td>735.8</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl4</strong></td>
+                            <td>46,583,854</td>
+                            <td>24,782</td>
+                            <td>
+                                43.5%
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 43.469566742676726%">43.5%</div>
+                                </div>
+                            </td>
+                            <td>817.1</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 고발현 유전자 -->
+            <div class="section">
+                <h2 class="section-title">🔝 Top Expressed Genes</h2>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HP1hr1</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">411,582 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">326,373 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">252,903 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">221,891 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">206,223 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">183,154 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">175,364 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">143,176 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000039323</strong></span>
+                        <span class="metric-good">112,540 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037852</strong></span>
+                        <span class="metric-good">109,868 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HP1hr2</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">296,717 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">281,181 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">222,097 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">191,324 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">155,665 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">147,202 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">144,006 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">130,806 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031342</strong></span>
+                        <span class="metric-good">118,038 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000053931</strong></span>
+                        <span class="metric-good">101,516 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HP1hr3</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">320,998 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">250,005 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">225,463 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">200,729 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">167,278 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">152,432 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">148,641 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">128,452 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031342</strong></span>
+                        <span class="metric-good">99,355 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000053931</strong></span>
+                        <span class="metric-good">97,487 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HP1hr4</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">501,645 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">407,037 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">280,447 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">245,182 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">204,056 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">202,205 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">189,510 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000039323</strong></span>
+                        <span class="metric-good">173,606 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">157,404 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000002985</strong></span>
+                        <span class="metric-good">137,730 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HP4hr1</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">393,516 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">313,931 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">239,983 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">213,315 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">191,224 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">184,586 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">181,436 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">179,674 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037852</strong></span>
+                        <span class="metric-good">118,210 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000004207</strong></span>
+                        <span class="metric-good">108,062 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HP4hr2</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">347,849 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">271,660 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">218,993 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">184,227 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">179,467 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">155,836 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">148,560 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">135,653 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031342</strong></span>
+                        <span class="metric-good">134,308 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064370</strong></span>
+                        <span class="metric-good">105,382 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HP4hr3</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">340,436 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">288,229 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">215,892 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">176,290 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">167,048 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">166,464 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">153,963 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">152,907 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000039323</strong></span>
+                        <span class="metric-good">107,007 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000053931</strong></span>
+                        <span class="metric-good">100,493 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HP4hr4</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">497,659 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">402,193 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">281,230 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">217,667 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">196,195 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">190,743 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">189,285 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">184,185 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000002985</strong></span>
+                        <span class="metric-good">159,548 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000039323</strong></span>
+                        <span class="metric-good">156,318 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HPctrl1</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">456,194 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">326,483 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">222,297 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">200,109 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">184,957 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">165,860 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">162,987 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000002985</strong></span>
+                        <span class="metric-good">161,326 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">147,740 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001270</strong></span>
+                        <span class="metric-good">123,613 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HPctrl2</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">478,722 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">370,725 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">258,015 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">216,337 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">180,764 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">169,601 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">158,739 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">152,969 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000002985</strong></span>
+                        <span class="metric-good">139,108 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001270</strong></span>
+                        <span class="metric-good">139,007 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HPctrl3</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">359,751 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">264,958 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">192,165 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">166,817 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">163,021 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">143,938 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">142,437 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">136,747 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037852</strong></span>
+                        <span class="metric-good">96,843 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000002985</strong></span>
+                        <span class="metric-good">94,004 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">HPctrl4</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000020932</strong></span>
+                        <span class="metric-good">424,388 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">358,438 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">241,256 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026185</strong></span>
+                        <span class="metric-good">210,309 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000013698</strong></span>
+                        <span class="metric-good">180,190 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">165,634 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">158,364 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">151,551 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000039323</strong></span>
+                        <span class="metric-good">146,669 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001270</strong></span>
+                        <span class="metric-good">125,736 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypo1hr1</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">402,436 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">322,833 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">277,404 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">260,230 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">231,368 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">185,895 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000022816</strong></span>
+                        <span class="metric-good">115,531 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">113,906 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026042</strong></span>
+                        <span class="metric-good">113,526 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000040152</strong></span>
+                        <span class="metric-good">111,696 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypo1hr2</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">343,921 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">305,289 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">293,636 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">268,607 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">210,161 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">159,367 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">136,689 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000022816</strong></span>
+                        <span class="metric-good">116,971 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">113,893 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000040152</strong></span>
+                        <span class="metric-good">113,308 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypo1hr3</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">394,014 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">353,611 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">334,540 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">284,673 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">225,480 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">171,164 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">170,533 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">130,744 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000040152</strong></span>
+                        <span class="metric-good">127,903 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000022816</strong></span>
+                        <span class="metric-good">121,866 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypo1hr4</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">457,620 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">414,337 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">363,007 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">296,708 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">246,027 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">219,631 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">189,987 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000040152</strong></span>
+                        <span class="metric-good">150,117 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">148,843 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000022816</strong></span>
+                        <span class="metric-good">138,330 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypo4hr1</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">355,535 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">343,847 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">329,769 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">275,256 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">214,857 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">208,898 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">168,518 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000022816</strong></span>
+                        <span class="metric-good">125,364 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000025203</strong></span>
+                        <span class="metric-good">113,985 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">113,492 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypo4hr2</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">459,046 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">377,451 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">368,789 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">281,739 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">243,935 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">197,927 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">165,880 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000022816</strong></span>
+                        <span class="metric-good">130,189 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026042</strong></span>
+                        <span class="metric-good">124,827 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">123,413 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypo4hr3</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">509,846 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">440,479 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">365,454 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">274,149 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">245,064 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">215,738 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">177,685 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026042</strong></span>
+                        <span class="metric-good">135,404 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">134,965 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000022816</strong></span>
+                        <span class="metric-good">132,254 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypo4hr4</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">526,131 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">398,624 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">350,901 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">293,349 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">279,011 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">215,517 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">160,275 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000022816</strong></span>
+                        <span class="metric-good">137,705 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026042</strong></span>
+                        <span class="metric-good">137,587 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000034994</strong></span>
+                        <span class="metric-good">124,425 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypoctrl1</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">573,875 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">453,708 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">400,214 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">296,747 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">285,806 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">212,420 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000040152</strong></span>
+                        <span class="metric-good">177,816 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">157,090 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">151,844 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026042</strong></span>
+                        <span class="metric-good">144,207 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypoctrl2</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">468,651 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">395,190 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">329,669 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">325,667 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">263,565 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">196,393 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">166,907 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000040152</strong></span>
+                        <span class="metric-good">165,615 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000022816</strong></span>
+                        <span class="metric-good">144,547 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029580</strong></span>
+                        <span class="metric-good">137,043 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypoctrl3</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">391,730 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">342,318 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">341,809 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">277,016 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">260,536 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000040152</strong></span>
+                        <span class="metric-good">226,906 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">150,232 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">139,223 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029580</strong></span>
+                        <span class="metric-good">135,194 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">130,405 reads</span>
+                    </div>
+
+                </div>
+
+                <h3 style="color: #667eea; margin-top: 20px;">Hypoctrl4</h3>
+                <div class="gene-list">
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000001506</strong></span>
+                        <span class="metric-good">473,236 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026193</strong></span>
+                        <span class="metric-good">459,693 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000018593</strong></span>
+                        <span class="metric-good">385,112 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000037742</strong></span>
+                        <span class="metric-good">294,512 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026728</strong></span>
+                        <span class="metric-good">272,270 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000040152</strong></span>
+                        <span class="metric-good">228,389 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000029661</strong></span>
+                        <span class="metric-good">185,359 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000031328</strong></span>
+                        <span class="metric-good">153,216 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000064351</strong></span>
+                        <span class="metric-good">145,620 reads</span>
+                    </div>
+
+                    <div class="gene-item">
+                        <span><strong>ENSMUSG00000026042</strong></span>
+                        <span class="metric-good">141,058 reads</span>
+                    </div>
+
+                </div>
+
+            </div>
+            
+            <!-- 파일 크기 -->
+            <div class="section">
+                <h2 class="section-title">💾 File Sizes</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sample</th>
+                            <th>Raw R1</th>
+                            <th>Raw R2</th>
+                            <th>Trimmed R1</th>
+                            <th>Trimmed R2</th>
+                            <th>Aligned BAM</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr>
+                            <td><strong>HP1hr1</strong></td>
+                            <td>1.75 GB</td>
+                            <td>1.77 GB</td>
+                            <td>1.50 GB</td>
+                            <td>1.52 GB</td>
+                            <td>2.09 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr2</strong></td>
+                            <td>1.53 GB</td>
+                            <td>1.53 GB</td>
+                            <td>1.33 GB</td>
+                            <td>1.34 GB</td>
+                            <td>1.79 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr3</strong></td>
+                            <td>1.53 GB</td>
+                            <td>1.53 GB</td>
+                            <td>1.34 GB</td>
+                            <td>1.34 GB</td>
+                            <td>1.83 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP1hr4</strong></td>
+                            <td>2.05 GB</td>
+                            <td>2.09 GB</td>
+                            <td>1.71 GB</td>
+                            <td>1.74 GB</td>
+                            <td>2.42 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr1</strong></td>
+                            <td>1.83 GB</td>
+                            <td>1.84 GB</td>
+                            <td>1.56 GB</td>
+                            <td>1.58 GB</td>
+                            <td>2.19 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr2</strong></td>
+                            <td>1.65 GB</td>
+                            <td>1.64 GB</td>
+                            <td>1.45 GB</td>
+                            <td>1.44 GB</td>
+                            <td>1.91 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr3</strong></td>
+                            <td>1.62 GB</td>
+                            <td>1.62 GB</td>
+                            <td>1.41 GB</td>
+                            <td>1.41 GB</td>
+                            <td>1.93 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HP4hr4</strong></td>
+                            <td>2.09 GB</td>
+                            <td>2.13 GB</td>
+                            <td>1.74 GB</td>
+                            <td>1.78 GB</td>
+                            <td>2.43 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl1</strong></td>
+                            <td>1.82 GB</td>
+                            <td>1.85 GB</td>
+                            <td>1.54 GB</td>
+                            <td>1.57 GB</td>
+                            <td>2.18 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl2</strong></td>
+                            <td>1.77 GB</td>
+                            <td>1.80 GB</td>
+                            <td>1.50 GB</td>
+                            <td>1.53 GB</td>
+                            <td>2.10 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl3</strong></td>
+                            <td>1.42 GB</td>
+                            <td>1.42 GB</td>
+                            <td>1.23 GB</td>
+                            <td>1.23 GB</td>
+                            <td>1.71 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>HPctrl4</strong></td>
+                            <td>1.72 GB</td>
+                            <td>1.75 GB</td>
+                            <td>1.45 GB</td>
+                            <td>1.48 GB</td>
+                            <td>2.05 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr1</strong></td>
+                            <td>1.58 GB</td>
+                            <td>1.59 GB</td>
+                            <td>1.36 GB</td>
+                            <td>1.37 GB</td>
+                            <td>1.90 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr2</strong></td>
+                            <td>1.65 GB</td>
+                            <td>1.66 GB</td>
+                            <td>1.42 GB</td>
+                            <td>1.43 GB</td>
+                            <td>1.98 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr3</strong></td>
+                            <td>1.74 GB</td>
+                            <td>1.76 GB</td>
+                            <td>1.50 GB</td>
+                            <td>1.52 GB</td>
+                            <td>2.06 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo1hr4</strong></td>
+                            <td>1.95 GB</td>
+                            <td>1.97 GB</td>
+                            <td>1.66 GB</td>
+                            <td>1.68 GB</td>
+                            <td>2.30 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr1</strong></td>
+                            <td>1.66 GB</td>
+                            <td>1.67 GB</td>
+                            <td>1.43 GB</td>
+                            <td>1.45 GB</td>
+                            <td>1.98 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr2</strong></td>
+                            <td>1.75 GB</td>
+                            <td>1.77 GB</td>
+                            <td>1.50 GB</td>
+                            <td>1.52 GB</td>
+                            <td>2.08 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr3</strong></td>
+                            <td>1.85 GB</td>
+                            <td>1.88 GB</td>
+                            <td>1.58 GB</td>
+                            <td>1.60 GB</td>
+                            <td>2.21 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypo4hr4</strong></td>
+                            <td>1.89 GB</td>
+                            <td>1.92 GB</td>
+                            <td>1.59 GB</td>
+                            <td>1.62 GB</td>
+                            <td>2.23 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl1</strong></td>
+                            <td>2.02 GB</td>
+                            <td>2.05 GB</td>
+                            <td>1.71 GB</td>
+                            <td>1.73 GB</td>
+                            <td>2.39 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl2</strong></td>
+                            <td>2.15 GB</td>
+                            <td>2.18 GB</td>
+                            <td>1.81 GB</td>
+                            <td>1.84 GB</td>
+                            <td>2.49 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl3</strong></td>
+                            <td>1.64 GB</td>
+                            <td>1.67 GB</td>
+                            <td>1.40 GB</td>
+                            <td>1.42 GB</td>
+                            <td>1.96 GB</td>
+                        </tr>
+
+                        <tr>
+                            <td><strong>Hypoctrl4</strong></td>
+                            <td>1.92 GB</td>
+                            <td>1.94 GB</td>
+                            <td>1.64 GB</td>
+                            <td>1.66 GB</td>
+                            <td>2.28 GB</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+                <div style="margin-top: 20px;">
+                    <strong>Count Matrix:</strong> 29.29 MB
+                </div>
+            </div>
+
+            <!-- Pipeline QC Evaluation Summary -->
+            <div class="section">
+                <h2 class="section-title">🔬 Pipeline QC Evaluation Summary</h2>
+                <p style="color:#555; margin-bottom:16px;">
+                    Per-sample judgment based on Cutadapt, STAR, and featureCounts metrics.
+                </p>
+
+                <div class="summary-grid" style="grid-template-columns: repeat(3, 1fr); max-width:600px; margin-bottom:24px;">
+                    <div class="summary-card" style="background:#d1fae5;">
+                        <h3 style="color:#10b981;">PASS</h3>
+                        <div class="value" style="color:#10b981;">24</div>
+                        <div class="sub-value">Ready for DE analysis</div>
+                    </div>
+                    <div class="summary-card" style="background:#fef3c7;">
+                        <h3 style="color:#f59e0b;">WARN</h3>
+                        <div class="value" style="color:#f59e0b;">0</div>
+                        <div class="sub-value">Proceed with caution</div>
+                    </div>
+                    <div class="summary-card" style="background:#fee2e2;">
+                        <h3 style="color:#ef4444;">FAIL</h3>
+                        <div class="value" style="color:#ef4444;">0</div>
+                        <div class="sub-value">Review before analysis</div>
+                    </div>
+                </div>
+
+                <details style="margin-bottom:16px; background:#f9fafb; padding:12px; border-radius:8px;">
+                    <summary style="cursor:pointer; font-weight:600; color:#667eea;">Applied Thresholds</summary>
+                    <ul style="margin-top:8px; color:#555; font-size:0.9em;">
+                        <li>Cutadapt too-short: WARN ≥ 2.0% / FAIL ≥ 5.0%</li>
+                        <li>STAR uniquely mapped: WARN &lt; 75.0% / FAIL &lt; 70.0%</li>
+                        <li>STAR unmapped (too short): WARN &gt; 13.0% / FAIL &gt; 17.0%</li>
+                        <li>STAR mismatch rate: WARN &gt; 1.5% / FAIL &gt; 2.0%</li>
+                        <li>featureCounts assigned: WARN &lt; 60.0% / FAIL &lt; 40.0%</li>
+                    </ul>
+                </details>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sample</th>
+                            <th>Status</th>
+                            <th>Cutadapt<br>too-short</th>
+                            <th>STAR<br>unique %</th>
+                            <th>STAR<br>unmapped %</th>
+                            <th>STAR<br>mismatch %</th>
+                            <th>featureCounts<br>assigned %</th>
+                            <th>Issues / Warnings</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HP1hr1</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.27%</td>
+                            <td style="text-align:right;">1.32%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">84.5%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HP1hr2</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.10%</td>
+                            <td style="text-align:right;">1.19%</td>
+                            <td style="text-align:right;">0.12%</td>
+                            <td style="text-align:right;">83.6%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HP1hr3</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.52%</td>
+                            <td style="text-align:right;">1.04%</td>
+                            <td style="text-align:right;">0.13%</td>
+                            <td style="text-align:right;">84.4%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HP1hr4</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.67%</td>
+                            <td style="text-align:right;">2.02%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">83.7%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HP4hr1</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.31%</td>
+                            <td style="text-align:right;">1.33%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">84.2%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HP4hr2</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.90%</td>
+                            <td style="text-align:right;">1.24%</td>
+                            <td style="text-align:right;">0.12%</td>
+                            <td style="text-align:right;">82.9%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HP4hr3</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.38%</td>
+                            <td style="text-align:right;">1.19%</td>
+                            <td style="text-align:right;">0.13%</td>
+                            <td style="text-align:right;">83.6%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HP4hr4</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">94.46%</td>
+                            <td style="text-align:right;">3.04%</td>
+                            <td style="text-align:right;">0.15%</td>
+                            <td style="text-align:right;">83.8%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HPctrl1</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.31%</td>
+                            <td style="text-align:right;">2.37%</td>
+                            <td style="text-align:right;">0.15%</td>
+                            <td style="text-align:right;">83.0%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HPctrl2</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.85%</td>
+                            <td style="text-align:right;">1.91%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">84.3%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HPctrl3</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.34%</td>
+                            <td style="text-align:right;">1.35%</td>
+                            <td style="text-align:right;">0.13%</td>
+                            <td style="text-align:right;">84.6%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>HPctrl4</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.69%</td>
+                            <td style="text-align:right;">2.01%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">84.8%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypo1hr1</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.58%</td>
+                            <td style="text-align:right;">1.21%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">85.9%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypo1hr2</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.83%</td>
+                            <td style="text-align:right;">0.96%</td>
+                            <td style="text-align:right;">0.13%</td>
+                            <td style="text-align:right;">85.6%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypo1hr3</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.57%</td>
+                            <td style="text-align:right;">1.17%</td>
+                            <td style="text-align:right;">0.12%</td>
+                            <td style="text-align:right;">84.7%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypo1hr4</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.45%</td>
+                            <td style="text-align:right;">1.26%</td>
+                            <td style="text-align:right;">0.13%</td>
+                            <td style="text-align:right;">84.3%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypo4hr1</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.48%</td>
+                            <td style="text-align:right;">1.05%</td>
+                            <td style="text-align:right;">0.13%</td>
+                            <td style="text-align:right;">84.4%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypo4hr2</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.04%</td>
+                            <td style="text-align:right;">1.57%</td>
+                            <td style="text-align:right;">0.13%</td>
+                            <td style="text-align:right;">84.9%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypo4hr3</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.73%</td>
+                            <td style="text-align:right;">1.82%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">83.8%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypo4hr4</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.67%</td>
+                            <td style="text-align:right;">1.84%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">84.4%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypoctrl1</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.63%</td>
+                            <td style="text-align:right;">2.08%</td>
+                            <td style="text-align:right;">0.15%</td>
+                            <td style="text-align:right;">84.2%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypoctrl2</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.01%</td>
+                            <td style="text-align:right;">2.53%</td>
+                            <td style="text-align:right;">0.15%</td>
+                            <td style="text-align:right;">84.1%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypoctrl3</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">96.02%</td>
+                            <td style="text-align:right;">1.64%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">85.5%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                        <tr style="background:#d1fae520;">
+                            <td><strong>Hypoctrl4</strong></td>
+                            <td style="text-align:center;">
+                                <span style="background:#d1fae5; color:#10b981; padding:3px 10px; border-radius:10px; font-weight:600; font-size:0.85em;">
+                                    ✅ PASS
+                                </span>
+                            </td>
+                            <td style="text-align:right;">0.1%</td>
+                            <td style="text-align:right;">95.75%</td>
+                            <td style="text-align:right;">1.97%</td>
+                            <td style="text-align:right;">0.14%</td>
+                            <td style="text-align:right;">84.7%</td>
+                            <td style="font-size:0.85em; line-height:1.6;">—</td>
+                        </tr>
+
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+        <div class="footer">
+            <p>Generated by RNA-seq Pipeline QC Report Generator</p>
+            <p>Pipeline Version: 1.0 | Report Date: 2026-03-14 23:27:36</p>
+        </div>
+    </div>
+</body>
+</html>

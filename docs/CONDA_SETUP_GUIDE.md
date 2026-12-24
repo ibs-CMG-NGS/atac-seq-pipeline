@@ -1,5 +1,8 @@
 # Conda 환경 설정 가이드
 
+> **이 문서의 범위:** Conda 환경 자체의 생성·활성화·관리·업데이트. WSL과 서버 모두에 적용됩니다.
+> 서버 인프라(Apptainer, 시스템 요구사항, 서버별 설정)는 [SERVER_SETUP.md](SERVER_SETUP.md)를 참조하세요.
+
 이 문서는 Conda를 사용하여 ATAC-seq 파이프라인 실행 환경을 구축하는 전체 과정을 설명합니다.
 
 ## 목차
@@ -153,8 +156,7 @@ conda activate atac-seq-pipeline
 ### 3.3 Conda 채널 설정
 
 ```bash
-# Bioconda 및 필수 채널 추가
-conda config --add channels defaults
+# Bioconda 및 필수 채널 추가 (defaults는 라이선스 이슈로 사용하지 않음)
 conda config --add channels bioconda
 conda config --add channels conda-forge
 
@@ -289,7 +291,7 @@ name: atac-seq-pipeline
 channels:
   - conda-forge
   - bioconda
-  - defaults
+  - nodefaults
 dependencies:
   # Python
   - python=3.10
@@ -693,10 +695,10 @@ source ~/.bashrc
 # 채널 설정 확인
 conda config --show channels
 
-# 채널 재설정
-conda config --add channels conda-forge
+# 채널 재설정 (defaults는 라이선스 이슈로 사용하지 않음)
 conda config --add channels bioconda
-conda config --add channels defaults
+conda config --add channels conda-forge
+conda config --set channel_priority strict
 
 # 패키지 검색
 conda search nextflow

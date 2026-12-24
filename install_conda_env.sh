@@ -94,13 +94,13 @@ case $REPLY in
         if [ -f "environment.yml" ]; then
             conda env create -f environment.yml
         else
-            conda create -n "$ENV_NAME" python=3.10 -y
+            conda create -n "$ENV_NAME" -c conda-forge -c bioconda python=3.10 -y
             conda activate "$ENV_NAME"
             
-            # Add channels
-            conda config --env --add channels defaults
+            # Add channels (defaults는 라이선스 이슈로 사용하지 않음)
             conda config --env --add channels bioconda
             conda config --env --add channels conda-forge
+            conda config --env --set channel_priority strict
             
             # Install packages
             conda install -y \
@@ -114,13 +114,13 @@ case $REPLY in
         ;;
     2)
         echo "Installing minimal environment..."
-        conda create -n "$ENV_NAME" python=3.10 -y
+        conda create -n "$ENV_NAME" -c conda-forge -c bioconda python=3.10 -y
         conda activate "$ENV_NAME"
         
-        # Add channels
-        conda config --env --add channels defaults
+        # Add channels (defaults는 라이선스 이슈로 사용하지 않음)
         conda config --env --add channels bioconda
         conda config --env --add channels conda-forge
+        conda config --env --set channel_priority strict
         
         # Install essential packages only
         conda install -y \

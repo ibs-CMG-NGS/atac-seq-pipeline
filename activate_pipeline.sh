@@ -48,7 +48,7 @@ else
             conda env create -f environment.yml
         else
             echo "Creating basic environment..."
-            conda create -n "$ENV_NAME" python=3.10 nextflow git -y
+            conda create -n "$ENV_NAME" -c conda-forge -c bioconda python=3.10 nextflow git -y
         fi
         
         if [ $? -eq 0 ]; then
