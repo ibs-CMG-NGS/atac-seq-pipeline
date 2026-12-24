@@ -15,7 +15,7 @@ genome: 'GRCh38'  # Options: GRCh37, GRCh38, GRCm38, GRCm39, etc.
 # gtf: '/path/to/genome/genes.gtf'
 # bwa_index: '/path/to/genome/bwa_index/'  # Optional: pre-built BWA index
 # bowtie2_index: '/path/to/genome/bowtie2_index/'  # Optional: pre-built Bowtie2 index
-# blacklist: '/path/to/genome/blacklist.bed'  # Optional but recommended: ENCODE blacklist regions
+# blacklist: '/path/to/genome/blacklist/blacklist.v2.bed'  # 필수로 넣을 것: ENCODE blacklist v2 (서버: genome/<species>_<build>/blacklist/)
 # mito_name: 'MT'  # Mitochondrial chromosome name (Ensembl: MT, UCSC: chrM, NCBI: M)
 
 # Read parameters
@@ -34,7 +34,7 @@ aligner: 'bwa'  # Options: bwa (default, recommended for ATAC-seq), bowtie2 (fas
 narrow_peak: true  # true: narrow peaks (TFs, ATAC — pipeline default since 2026-12), false: broad peaks (histone marks)
 macs_fdr: null      # FDR cutoff for peak calling (default: 0.05)
 macs_pvalue: null   # P-value cutoff (alternative to FDR)
-min_reps_consensus: 1  # Minimum replicates for consensus peaks
+min_reps_consensus: 2  # 한 그룹에서 2개 이상 시료에 나온 peak만 consensus에 사용 (반복은 samplesheet에서 sample 이름을 같게, replicate 번호만 다르게 적어야 함. 반복이 없는 그룹이 있으면 1)
 
 # Filtering options
 keep_dups: false        # Keep duplicate reads (default: false, remove duplicates)

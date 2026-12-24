@@ -131,6 +131,12 @@ def derive_bam_mode_params(
 # validate / run_pipeline / qc_check
 # ─────────────────────────────────────────────────────────────────────────
 
+def find_blacklist(fasta: Optional[str]) -> Optional[str]:
+    """genome/<species>_<build>/blacklist/*.bed next to the reference fasta, if there is exactly one."""
+    beds = sorted((Path(fasta).parent / "blacklist").glob("*.bed")) if fasta else []
+    return str(beds[0]) if len(beds) == 1 else None
+
+
 def validate_input_data(params_file: str) -> Dict[str, Any]:
     try:
         params_path = Path(params_file)
@@ -146,6 +152,7 @@ def validate_input_data(params_file: str) -> Dict[str, Any]:
 
         input_csv = params.get("input", "")
         n_bams = 0
+        replicates: Dict[str, set] = {}
         if input_csv and Path(input_csv).exists():
             checks["samplesheet"] = True
             with open(input_csv) as f:
@@ -153,6 +160,7 @@ def validate_input_data(params_file: str) -> Dict[str, Any]:
                 bam_col = "bam" if "bam" in (reader.fieldnames or []) else None
                 for row in reader:
                     n_bams += 1
+                    replicates.setdefault(row.get("sample", ""), set()).add(row.get("replicate", ""))
                     if bam_col and not Path(row[bam_col]).exists():
                         errors.append(f"missing BAM: {row[bam_col]}")
             checks["bam_files"] = len(errors) == 0
@@ -167,6 +175,23 @@ def validate_input_data(params_file: str) -> Dict[str, Any]:
                 checks[key] = ok
                 if not ok:
                     errors.append(f"{label} not found: {val}")
+
+        # 반복 수가 못 미치는 그룹의 peak는 consensus에서 통째로 빠진다 (모든 그룹이 그러면 0개)
+        min_reps = int(params.get("min_reps_consensus") or 1)
+        short = sorted(s for s, r in replicates.items() if len(r) < min_reps)
+        if short:
+            errors.append(f"min_reps_consensus={min_reps} but these samples have fewer replicates: {', '.join(short)} "
+                          "(give replicates the same sample name in the samplesheet, or set min_reps_consensus: 1)")
+
+        blacklist = params.get("blacklist")
+        if blacklist:
+            checks["blacklist"] = Path(blacklist).exists()
+            if not checks["blacklist"]:
+                errors.append(f"blacklist not found: {blacklist}")
+        elif not params.get("genome"):   # --genome이면 igenomes.config의 blacklist가 쓰인다
+            found = find_blacklist(params.get("fasta"))
+            warnings.append("blacklist is not set, blacklisted regions will not be removed"
+                            + (f" (available: {found})" if found else ""))
 
         outdir = params.get("outdir", "")
         if outdir:
@@ -243,6 +268,8 @@ def run_pipeline(
 
     proc_env = os.environ.copy()
     proc_env["PATH"] = str(Path(nextflow_bin).parent) + ":" + proc_env.get("PATH", "")
+    # Nextflow 26부터 기본인 새 문법 해석기는 이 파이프라인(nf-core 2.1.2)의 설정을 읽지 못한다
+    proc_env.setdefault("NXF_SYNTAX_PARSER", "v1")
 
     if background:
         with open(log_file, "w") as lf:
