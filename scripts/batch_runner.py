@@ -125,6 +125,8 @@ def run_project(project_cfg: dict, global_cfg: dict, dry_run: bool, resume: bool
             return result
 
         result["n_samples"] = r.get("summary", {}).get("samples", "")
+        for w in r.get("warnings", []):
+            project_logger.warning(f"[validate] {w}")
         write_checkpoint(log_dir, "validate")
         project_logger.info(f"[validate] OK ({result['n_samples']} samples)")
 

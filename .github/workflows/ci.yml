@@ -1,82 +1,28 @@
-name: nf-core CI
-# This workflow runs the pipeline with the minimal test dataset to check that it completes without any syntax errors
+name: Config check
+# 설정과 스크립트가 읽히는지만 확인한다. 전체 실행 검증은 서버에서 한다.
 on:
-  push:
-    branches:
-      - dev
   pull_request:
-  release:
-    types: [published]
+  push:
+    branches: [main]
 
-env:
-  NXF_ANSI_LOG: false
-
-concurrency:
-  group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}"
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
-  test:
-    name: Run pipeline with test data
-    # Only run on push if this is the nf-core dev branch (merged PRs)
-    if: "${{ github.event_name != 'push' || (github.event_name == 'push' && github.repository == 'nf-core/atacseq') }}"
+  config:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        NXF_VER:
-          - "23.04.0"
-          - "latest-everything"
+        # 서버가 쓰는 버전과 최신 정식 버전
+        nextflow: ["25.10.3", "latest-stable"]
+    env:
+      NXF_SYNTAX_PARSER: v1
+      NXF_ANSI_LOG: false
     steps:
-      - name: Check out pipeline code
-        uses: actions/checkout@v3
-
-      - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
+      - uses: actions/checkout@v5
+      - uses: nf-core/setup-nextflow@v2
         with:
-          version: "${{ matrix.NXF_VER }}"
-
-      - name: Run pipeline with test data
-        run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile test,docker --outdir ./results
-
-  test_controls:
-    name: Run pipeline with test data and controls
-    # Only run on push if this is the nf-core dev branch (merged PRs)
-    if: "${{ github.event_name != 'push' || (github.event_name == 'push' && github.repository == 'nf-core/atacseq') }}"
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out pipeline code
-        uses: actions/checkout@v3
-
-      - name: Install Nextflow
-        uses: nf-core/setup-nextflow@v1
-
-      - name: Run pipeline with test data and controls
-        run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile test_controls,docker --outdir ./results
-
-  parameters:
-    name: Test workflow parameters
-    if: ${{ github.event_name != 'push' || (github.event_name == 'push' && github.repository == 'nf-core/atacseq') }}
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        parameters:
-          - "--skip_trimming"
-          - "--skip_merge_replicates"
-          - "--skip_consensus_peaks"
-          - "--aligner bowtie2"
-          - "--aligner chromap"
-          - "--aligner star"
-    steps:
-      - name: Check out pipeline code
-        uses: actions/checkout@v2
-
-      - name: Install Nextflow
-        run: |
-          wget -qO- get.nextflow.io | bash
-          sudo mv nextflow /usr/local/bin/
-
-      - name: Run pipeline with various parameters
-        run: |
-          nextflow run ${GITHUB_WORKSPACE} -profile test,docker ${{ matrix.parameters }} --outdir ./results
+          version: ${{ matrix.nextflow }}
+      - run: nextflow config . -profile test,docker > /dev/null
+      - run: python3 -m compileall -q bin scripts
